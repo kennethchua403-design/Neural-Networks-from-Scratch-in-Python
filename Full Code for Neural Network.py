@@ -8,7 +8,7 @@ class Layer_Dense:
     def __init__(self, n_inputs, n_neurons, weight_regularizer_l1=0,weight_regularizer_l2=0, 
                  bias_regularizer_l1=0, bias_regularizer_l2=0):
 
-        self.weights = (0.01 * np.random.randn(n_inputs, n_neurons).astype(np.float32))   
+        self.weights = (0.1 * np.random.randn(n_inputs, n_neurons).astype(np.float32))   
         self.biases = np.zeros((1, n_neurons), dtype=np.float32)
 
         self.weight_regularizer_l1 = weight_regularizer_l1
@@ -23,7 +23,7 @@ class Layer_Dense:
     def backward(self, dvalues):
         #Gradients on parameters
         self.dweights = np.dot(self.inputs.T, dvalues)
-        self.dbiases = np.sum(dvalues, axis = 0, keepdims= True)  #Revise
+        self.dbiases = np.sum(dvalues, axis = 0, keepdims= True)  ##Revise
         self.dinputs = np.dot(dvalues, self.weights.T) #Must it be in this order?
 
         #Gradients on regulatization
@@ -59,7 +59,7 @@ class Activation_Relu:
 class Layer_Dropout:
 
     def __init__(self, rate):
-          self.rate = 1 - rate #success rate
+         self.rate = 1 - rate #success rate
 
     def forward(self, inputs):
         self.inputs = inputs
@@ -78,7 +78,6 @@ class Activation_Softmax:
 
     def forward(self, inputs):
         self.inputs = inputs
-
         exp_values = np.exp(inputs - np.max(inputs, axis=1, keepdims=True)) 
         probabilities = exp_values / np.sum(exp_values, axis=1, keepdims=True)
         self.output = probabilities
@@ -97,10 +96,7 @@ class Activation_Softmax:
 
             self.dinputs[index] = np.dot(jacobian_matrix, single_dvalues) #converts gradient with respect to the softmax input
 
-
-# We will use the Adam Optimizer
-
-class Optimizer_Adam:
+class Optimizer_Adam:  # We will use the Adam Optimizer
     #Initialize optimizer to set settings
     def __init__(self, learning_rate=0.001, decay=0, epsilon=1e-7, beta_1=0.9, beta_2=0.999):
         self.learning_rate = learning_rate
@@ -238,7 +234,7 @@ class Activation_Softmax_Loss_CategoricalCrossentropy():
 
         self.dinputs = self.dinputs / samples
     
-X, y = spiral_data(samples=1000, classes=3)
+X, y = spiral_data(samples=1000, classes=3)  
 X = X.astype(np.float32)  #Converts inputs in Float 32
 
 #Build the Network
@@ -256,7 +252,7 @@ loss_activation = Activation_Softmax_Loss_CategoricalCrossentropy()
 #Create Optimizer
 optimizer = Optimizer_Adam(learning_rate=0.1, decay=5e-4) ###
 
-for epoch in range(8001): ###
+for epoch in range(5001): ###
 
     #Data Flow 
     dense1.forward(X)
