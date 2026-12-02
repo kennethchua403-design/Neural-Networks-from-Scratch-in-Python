@@ -23,7 +23,7 @@ class Layer_Dense:
     def backward(self, dvalues):
         #Gradients on parameters
         self.dweights = np.dot(self.inputs.T, dvalues)
-        self.dbiases = np.sum(dvalues, axis = 0, keepdims= True)  #Revise
+        self.dbiases = np.sum(dvalues, axis = 0, keepdims= True)  ##Revise
         self.dinputs = np.dot(dvalues, self.weights.T) #Must it be in this order?
 
         #Gradients on regulatization
