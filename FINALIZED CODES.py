@@ -4,10 +4,10 @@ from nnfs.datasets import sine_data, spiral_data
 
 nnfs.init()
 class Layer_Dense:
-    def __init__(self, n_inputs, n_neurons, weight_regularizer_l1=0,weight_regularizer_l2=0, 
+    def __init__(self, n_inputs, n_neurons, weight_regularizer_l1=0,weight_regularizer_l2=0,  #Initialize L1 & L2 to 0; change it later for required layers 
                  bias_regularizer_l1=0, bias_regularizer_l2=0):
 
-        self.weights = 0.01 * np.random.randn(n_inputs, n_neurons)  ###Why switch back to 0.01
+        self.weights = 0.01 * np.random.randn(n_inputs, n_neurons)  
         self.biases = np.zeros((1, n_neurons))
 
         self.weight_regularizer_l1 = weight_regularizer_l1  #Use L1 and L2 Regularizer to increase Loss Penalty for Large weights and biases; Higher overfitting = higher Regu Loss
@@ -19,8 +19,7 @@ class Layer_Dense:
         self.inputs = inputs
         self.output = np.dot(inputs, self.weights) + self.biases
 
-    def backward(self, dvalues):            
-        #Gradients on parameters
+    def backward(self, dvalues): #Push gradients towards 0 in Backpropogation on each epoch; The formula is the derivative of regularization_loss
         self.dweights = np.dot(self.inputs.T, dvalues)
         self.dbiases = np.sum(dvalues, axis = 0, keepdims= True)  #Sums all the dvalues in the same neuron using the same bias; 1 Bias influces 3 different samples of a neuron
         self.dinputs = np.dot(dvalues, self.weights.T) 
@@ -107,7 +106,7 @@ class Activation_Softmax:
 
             self.dinputs[index] = np.dot(jacobian_matrix, single_dvalues) #converts gradient with respect to the softmax input
 
-    def predictions(self, outputs):
+    def predictions(self, outputs): 
          return np.argmax(outputs, axis=1)
     
 class Activation_Sigmoid:
@@ -188,13 +187,12 @@ class Optimizer_Adam:  # We will use the Adam Optimizer
     def post_update_params(self):
         self.iterations +=1
 
-class Loss:
+class Loss:  
 
-    def regularization_loss(self): #Forward Pass
-        #0 by default
+    def regularization_loss(self): #Reports the Regularization loss from each Layers
+        
         regularization_loss = 0
 
-        #Iterate all trainable layers  ###What is this???
         for layer in self.trainable_layers:
         
 
@@ -216,12 +214,12 @@ class Loss:
          self.trainable_layers = trainable_layers
 
     
-    def calculate(self, output, true_class, *, include_regularization=False):
+    def calculate(self, output, true_class, *, include_regularization=False): #Output = Softmax Probs;
 
         sample_loss = self.forward(output,true_class)    #Calls forward function in class Loss_CategoricalCrossentropy(Loss)
 
         #calculate mean loss
-        data_loss = np.mean(sample_loss)
+        data_loss = np.mean(sample_loss) #Averages the loss over 3000 samples
 
         if not include_regularization:
              return data_loss
@@ -298,7 +296,7 @@ class Loss_BinaryCrossentropy(Loss):
         self.dinputs = -(true_class / clipped_dvalues - (1 - true_class) / (1 - clipped_dvalues)) / outputs
 
         self.dinputs = self.dinputs / samples
-        
+
 class Loss_MeanSquaredError(Loss): #Measures how far off the prediction to the True Class
      def forward(self, output, true_class):
           sample_losses = np.mean((true_class - output)**2, axis=-1)
@@ -355,10 +353,10 @@ class Accuracy_Regression(Accuracy):
 
 class Model:
 
-     def __init__(self):
+     def __init__(self):  # __init__ creates an empty Model
           self.layers = [] #We are putting all the layers in the list to loop
 
-          self.softmax_classifier_output = None ###???
+          self.softmax_classifier_output = None   #Initializing the Model to hold object "Activation_Softmax_Loss_CategoricalCrossentropy()";"None" means not using it now
 
      def add(self,layer):
           self.layers.append(layer)
@@ -377,43 +375,45 @@ class Model:
           #Initialize a list containing trainable layers:
           self.trainable_layers = []
 
-          for i in range(layer_count):   #Need more detailed explaination
+          for i in range(layer_count):   ###Need more detailed explaination
 
                if i == 0: #First layer
-                    self.layers[i].prev = self.input_layer
+                    self.layers[i].prev = self.input_layer  #Previous Layer of Dense 1 is Input Layer to keep the Loop running
                     self.layers[i].next = self.layers[i+1]
 
-               elif i < layer_count - 1:
+               elif i < layer_count - 1:                    #Checks whether the current layer is before the last layer
                     self.layers[i].prev = self.layers[i-1]
                     self.layers[i].next = self.layers[i+1]
 
                else:
                     self.layers[i].prev = self.layers[i-1]
-                    self.layers[i].next = self.loss
-                    self.output_layer_activation = self.layers[i]
+                    self.layers[i].next = self.loss         #Loss Function configured from "model.set"; Connecting Softmax(Last Layer) to the Categorical Cross-Entropy loss object.
+                    self.output_layer_activation = self.layers[i] #self.layers[i] = Activation_Softmax()
 
                if hasattr(self.layers[i], 'weights'):  #Add the Layers containing "weights" attributes into trainable layers
                     self.trainable_layers.append(self.layers[i])
 
                self.loss.remember_trainable_layers(self.trainable_layers)
 
-          if isinstance(self.layers[-1], Activation_Softmax) and isinstance(self.loss, Loss_CategoricalCrossentropy):
+          if isinstance(self.layers[-1], Activation_Softmax) and isinstance(self.loss, Loss_CategoricalCrossentropy): # Checks whether the model uses Categorical Cross-Entropy as its loss function.
+                                                                                                                      # Checks whether the last layer is Activation_Softmax()
                self.softmax_classifier_output = Activation_Softmax_Loss_CategoricalCrossentropy()
 
      #Train the Model
-     def train(self, X, y, *, epochs=1, print_every=1, validation_data=None):
-          self.accuracy.init(y)
+     def train(self, X, y, *, epochs=1, print_every=1, validation_data=None):  #X,y are training inputs and correct labels
+          self.accuracy.init(y) 
 
           #Main training loop
           for epoch in range(1, epochs+1):
                #Forward Pass
-               output = self.forward(X, training = True) 
+               output = self.forward(X, training = True) #Calls Model.forward; training=True turns on Dropout
 
-               data_loss, regularization_loss = self.loss.calculate(output, y, include_regularization = True)
+               data_loss, regularization_loss = self.loss.calculate(output, y, include_regularization = True) #Calls Loss.calculate
               
                loss = data_loss + regularization_loss
 
-               predictions = self.output_layer_activation.predictions(output)
+               predictions = self.output_layer_activation.predictions(output) #self.output_layer_Activation is Activation_Softmax() from def finalize
+                                                                              #."predictions(output)" calls Activation_Softmax.prediction on the outputs
                accuracy = self.accuracy.calculate(predictions, y)
 
                #Backward Pass
@@ -436,13 +436,13 @@ class Model:
                     f'lr: {self.optimizer.current_learning_rate}')
 
           #If there is validation data
-          if validation_data is not None:
+          if validation_data is not None: #Validation_data = X_val, y_val
 
                X_val, y_val = validation_data
 
-               output = self.forward(X_val, training=False)
+               output = self.forward(X_val, training=False)  #Turns Dropout off to use all neurons
 
-               loss = self.loss.calculate(output, y_val)
+               loss = self.loss.calculate(output, y_val)  #Calculate is called without "Include_Regularization=True", hence return only data loss
 
                predictions = self.output_layer_activation.predictions(output)
 
@@ -453,7 +453,7 @@ class Model:
                     f'acc: {accuracy:.3f}, ' +
                     f'loss: {loss:.3f}')
 
-     def forward(self, X, training):
+     def forward(self, X, training): #Sends 3000 samples through layers
           self.input_layer.forward(X, training)
           for layer in self.layers:
                layer.forward(layer.prev.output, training)
