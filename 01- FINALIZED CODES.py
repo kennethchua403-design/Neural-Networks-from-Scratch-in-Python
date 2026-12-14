@@ -2,6 +2,8 @@ import numpy as np
 import nnfs
 import os
 import cv2
+import pickle
+import copy
 
 nnfs.init()
 
@@ -46,6 +48,13 @@ class Layer_Dense:
         #L2 on bias
         if self.bias_regularizer_l2 > 0: 
             self.dbiases += 2 * self.bias_regularizer_l2 * self.biases #Derivatives of L2 Weights Formula
+
+    def get_parameters(self):
+         return self.weights, self.biases
+
+    def set_parameters(self, weights, biases):
+         self.weights = weights
+         self.biases = biases
 
 class Activation_Relu:
     def forward(self, inputs, training):
@@ -332,7 +341,6 @@ class Accuracy:
 
      #Calculates accuracy
      def calculate(self, predictions, y):
-
           #Get comparison results
           comparisons = self.compare(predictions, y)
           accuracy = np.mean(comparisons)
@@ -391,10 +399,15 @@ class Model:
      def add(self,layer):
           self.layers.append(layer)
 
-     def set(self, * , loss, optimizer, accuracy): #These are not keyword arguments, not layers; Do not have default values
-          self.loss = loss
-          self.optimizer = optimizer
-          self.accuracy = accuracy
+     def set(self, * , loss=None, optimizer=None, accuracy=None): #These are not keyword arguments, not layers; Do not have default values
+          if loss is not None:   
+               self.loss = loss
+
+          if optimizer is not None:
+               self.optimizer = optimizer
+
+          if accuracy is not None:
+               self.accuracy = accuracy
 
      def finalize(self):
 
@@ -423,7 +436,8 @@ class Model:
                if hasattr(self.layers[i], 'weights'):  #Add the Layers containing "weights" attributes into trainable layers
                     self.trainable_layers.append(self.layers[i])
 
-               self.loss.remember_trainable_layers(self.trainable_layers)
+               if self.loss is not None:
+                    self.loss.remember_trainable_layers(self.trainable_layers)
 
           if isinstance(self.layers[-1], Activation_Softmax) and isinstance(self.loss, Loss_CategoricalCrossentropy): # Checks whether the model uses Categorical Cross-Entropy as its loss function.
                                                                                                                       # Checks whether the last layer is Activation_Softmax()
@@ -431,14 +445,10 @@ class Model:
 
      #Train the Model
      def train(self, X, y, *, epochs=1, batch_size = None, print_every=1, validation_data=None):  #X,y are training images and correct labels
+          
           self.accuracy.init(y) 
 
           train_steps = 1
-
-          if validation_data is not None:  
-               validation_steps = 1
-
-               X_val, y_val = validation_data
 
           # Calculate number of steps
           if batch_size is not None:   #Training Data
@@ -446,12 +456,6 @@ class Model:
 
                if train_steps * batch_size < len(X):
                     train_steps += 1
-
-               if validation_data is not None:   #Testing Data
-                    validation_steps = len(X_val) // batch_size
-
-                    if validation_steps * batch_size < len(X_val):
-                         validation_steps += 1
 
           #Main training loop
           for epoch in range(1, epochs+1):
@@ -515,12 +519,22 @@ class Model:
 
                #If there is validation data
                if validation_data is not None: #Validation_data = X_val, y_val
+                    self.evaluate(*validation_data, batch_size=batch_size)
+
+     def evaluate(self, X_val, y_val, *, batch_size=None):
+                    
+                    validation_steps = 1
+
+                    if batch_size is not None:
+                         validation_steps = len(X_val) // batch_size
+
+                         if validation_steps * batch_size < len(X_val):
+                              validation_steps +=1
 
                     self.loss.new_pass()
                     self.accuracy.new_pass()
 
                     for step in range(validation_steps):
-
                          if batch_size is None:
                               batch_X = X_val
                               batch_y = y_val
@@ -547,6 +561,35 @@ class Model:
                          f'acc: {validation_accuracy:.3f}, ' +
                          f'loss: {validation_loss:.3f}')
 
+     def predict(self, X, *, batch_size=None):
+          prediction_steps = 1
+
+          if batch_size is not None:
+               prediction_steps = len(X) // batch_size
+
+               if prediction_steps * batch_size < len(X):
+                    prediction_steps +=1
+
+          output = []
+
+          for step in range(prediction_steps):
+            
+            if batch_size is None:
+                batch_X = X
+
+            # Otherwise slice a batch
+            else:
+                batch_X = X[step*batch_size:(step+1)*batch_size]
+
+            # Perform the forward pass
+            batch_output = self.forward(batch_X, training=False)
+
+            # Append batch prediction to the list of predictions
+            output.append(batch_output)
+
+          # Stack and return results
+          return np.vstack(output)
+
      def forward(self, X, training): #Sends 3000 samples through layers
           self.input_layer.forward(X, training)
 
@@ -572,6 +615,79 @@ class Model:
           for layer in reversed(self.layers):
                layer.backward(layer.next.dinputs)
 
+     def get_parameters(self):
+
+        # Create a list for parameters
+        parameters = []
+
+        # Iterable trainable layers and get their parameters
+        for layer in self.trainable_layers:
+            parameters.append(layer.get_parameters())
+
+        # Return a list
+        return parameters
+
+
+     # Updates the model with new parameters
+     def set_parameters(self, parameters):
+        # Iterate over the parameters and layers
+        # and update each layers with each set of the parameters
+        for parameter_set, layer in zip(parameters,
+                                        self.trainable_layers):
+            layer.set_parameters(*parameter_set)
+
+     # Saves the parameters to a file
+     def save_parameters(self, path):
+
+          # Open a file in the binary-write mode
+          # and save parameters into it
+          with open(path, 'wb') as f:
+               pickle.dump(self.get_parameters(), f)
+
+     # Loads the weights and updates a model instance with them
+     def load_parameters(self, path):
+
+          # Open file in the binary-read mode,
+          # load weights and update trainable layers
+          with open(path, 'rb') as f:
+               self.set_parameters(pickle.load(f))
+
+     # Saves the model
+     def save(self, path):
+
+          # Make a deep copy of current model instance
+          model = copy.deepcopy(self)
+
+          # Reset accumulated values in loss and accuracy objects
+          model.loss.new_pass()
+          model.accuracy.new_pass()
+
+          # Remove data from the input layer
+          # and gradients from the loss object
+          model.input_layer.__dict__.pop('output', None)
+          model.loss.__dict__.pop('dinputs', None)
+
+          # For each layer remove inputs, output and dinputs properties
+          for layer in model.layers:
+               for property in ['inputs', 'output', 'dinputs', 'dweights', 'dbiases']:
+                    layer.__dict__.pop(property, None)
+
+          # Open a file in the binary-write mode and save the model
+          with open(path, 'wb') as f:
+               pickle.dump(model, f)
+
+
+     # Loads and returns a model
+     @staticmethod
+     def load(path):
+
+          # Open file in the binary-read mode, load a model
+          with open(path, 'rb') as f:
+               model = pickle.load(f)
+
+          # Return a model
+          return model
+
 
 def load_mnist_dataset(dataset, path):
      labels = os.listdir(os.path.join(path, dataset))
@@ -595,34 +711,44 @@ def create_data_mnist(path):
 
      return X, y, X_test, y_test
 
-X, y, X_test, y_test = create_data_mnist('fashion_mnist_images')
-               
+fashion_mnist_labels = {
+    0: 'T-shirt/top',
+    1: 'Trouser',
+    2: 'Pullover',
+    3: 'Dress',
+    4: 'Coat',
+    5: 'Sandal',
+    6: 'Shirt',
+    7: 'Sneaker',
+    8: 'Bag',
+    9: 'Ankle boot'
+}
 
-keys = np.array(range(X.shape[0]))
-np.random.shuffle(keys)
-X = X[keys]
-y = y[keys]
-# Scale and reshape samples
-X = (X.reshape(X.shape[0], -1).astype(np.float32) - 127.5) / 127.5
-X_test = (X_test.reshape(X_test.shape[0], -1).astype(np.float32) -127.5) / 127.5
+# Read an image
+image_data = cv2.imread('pants.png', cv2.IMREAD_GRAYSCALE)
 
+# Resize to the same size as Fashion MNIST images
+image_data = cv2.resize(image_data, (28, 28))
 
-model = Model()
+# Invert image colors
+image_data = 255 - image_data
 
-model.add(Layer_Dense(X.shape[1], 128))
-model.add(Activation_Relu())
-model.add(Layer_Dense(128, 128))
-model.add(Activation_Relu())
-model.add(Layer_Dense(128, 10))
-model.add(Activation_Softmax())
+# Reshape and scale pixel data
+image_data = (image_data.reshape(1, -1).astype(np.float32) - 127.5) / 127.5
 
-model.set( loss=Loss_CategoricalCrossentropy(),
-          optimizer=Optimizer_Adam(decay=1e-4),
-          accuracy=Accuracy_Categorical())
+# Load the model
+model = Model.load('fashion_mnist.model')
 
-model.finalize()
+# Predict on the image
+confidences = model.predict(image_data)
 
-model.train(X,y, validation_data=(X_test, y_test), epochs=10, batch_size=128, print_every=100)
+# Get prediction instead of confidence levels
+predictions = model.output_layer_activation.predictions(confidences)
+
+# Get label name from label index
+prediction = fashion_mnist_labels[predictions[0]]
+
+print(prediction)
 
 
 
