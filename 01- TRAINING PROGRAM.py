@@ -1,11 +1,8 @@
 import numpy as np
-import nnfs
 import os
 import cv2
 import pickle
 import copy
-
-nnfs.init()
 
 class Layer_Dense:
     def __init__(self, n_inputs, n_neurons, weight_regularizer_l1=0,weight_regularizer_l2=0,  #Initialize L1 & L2 to 0; change it later for required layers 
@@ -521,7 +518,7 @@ class Model:
                if validation_data is not None: #Validation_data = X_val, y_val
                     self.evaluate(*validation_data, batch_size=batch_size)
 
-     def evaluate(self, X_val, y_val, *, batch_size=None):
+     def evaluate(self, X_val, y_val, *, batch_size=None):   #Processes the New Testing Data
                     
                     validation_steps = 1
 
@@ -625,7 +622,7 @@ class Model:
             parameters.append(layer.get_parameters())
 
         # Return a list
-        return parameters
+        return parameters   #Returns list of tuple - One per layer [(weights1, biases1), (weights2, biases2), ...].
 
 
      # Updates the model with new parameters
@@ -641,8 +638,8 @@ class Model:
 
           # Open a file in the binary-write mode
           # and save parameters into it
-          with open(path, 'wb') as f:
-               pickle.dump(self.get_parameters(), f)
+          with open(path, 'wb') as f:   #write-binary mode (Pickle produces byte when saving objects into file)
+               pickle.dump(self.get_parameters(), f) #Converts Python objects into byte strean
 
      # Loads the weights and updates a model instance with them
      def load_parameters(self, path):
@@ -653,7 +650,7 @@ class Model:
                self.set_parameters(pickle.load(f))
 
      # Saves the model
-     def save(self, path):
+     def save(self, path):   #Saving the Training Model for future use
 
           # Make a deep copy of current model instance
           model = copy.deepcopy(self)
