@@ -1,5 +1,4 @@
 import numpy as np
-import nnfs
 import os
 import cv2
 import pickle
@@ -7,7 +6,7 @@ import copy
 import gradio as gr          # NEW: web interface
 from PIL import Image        # NEW: used to read the uploaded image
 
-nnfs.init()
+
 
 class Layer_Dense:
     def __init__(self, n_inputs, n_neurons, weight_regularizer_l1=0,weight_regularizer_l2=0,  #Initialize L1 & L2 to 0; change it later for required layers 
