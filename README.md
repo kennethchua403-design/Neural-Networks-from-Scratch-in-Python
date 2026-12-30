@@ -110,10 +110,12 @@ It does not contain the training images or labels.
 ### What it does
 The prediction program uses the **trained network from the training program** to identify new images. When it starts, it loads `fashion_mnist.model`, so it already has all the weights the network learned and does not need to train again.
 
-The user **uploads a new image** on a web page (built with Gradio), and the program replies with what the item is, 
+The user **uploads a new image** on a web page (built with Gradio), and the program replies with what the item is
+
 <img width="1868" height="662" alt="image" src="https://github.com/user-attachments/assets/49bcab64-0be2-41ea-8ced-87d68881afab" />
 
 The Program successfully classify the clothing item (Trousers) correctly!
+
 <img width="1607" height="942" alt="image" src="https://github.com/user-attachments/assets/21be61f8-85ab-41b2-a667-92de2307f266" />
 
 
@@ -141,5 +143,6 @@ python app.py
 
 ### Limitations
 01 -  **Limited training scope.** The network was trained only on Fashion MNIST images, so what it knows is narrow. Every training image is a small, centred, single item, photographed from the front on a plain background, and the network learns to expect exactly that. Real-world images are different: items are shot from other angles, appear in busy scenes, or are worn by people. These images are far from what the network learned, so the chance of an inaccurate prediction is much higher.
+
 02 - The network only knows the **10 categories** above. Anything else will be labelled as the closest of the 10.
 
