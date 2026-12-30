@@ -173,3 +173,4 @@ application = gr.Interface(    #Connects Python to a Webpage
 
 if __name__ == '__main__':
     application.launch()
+    
