@@ -46,7 +46,8 @@ The network is trained using the **Fashion MNIST files**. All **70,000 images** 
 
 ### Neural Network basic architecture
 
-<img width="587" height="303" alt="image" src="https://github.com/user-attachments/assets/d4993673-00bd-4872-a0c4-bc908710ee57" />
+<img width="1785" height="1004" alt="network_architecture_dark" src="https://github.com/user-attachments/assets/92a83acd-e1cd-436f-9372-b93711eeaee8" />
+
 
 The network has **118,282 weights and biases** in total. The biggest probability in the output is the neural network's prediction.
 
