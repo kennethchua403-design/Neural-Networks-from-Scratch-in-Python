@@ -95,7 +95,11 @@ The program also defines the following classes, but the Finalized Model (02- TRA
 This repeats for 469 batches per epoch, and for 10 epochs. After each epoch the network is tested on the 10,000 test images, without changing its weights.
 
 ### Training results
-After 10 epochs, the network correctly identified about **88%** of the test images (training accuracy about 91%).
+
+<img width="881" height="195" alt="Screenshot 2027-01-01 174026" src="https://github.com/user-attachments/assets/8eb7f149-8dcb-4fd7-b2c0-861cdb257672" />
+
+The network reaches an accuracy of 90.7% on the training images and 87.8% on the 10,000 test images. Its loss was 0.253 on the training images and 0.346 on the test images after 10 epoch
+
 
 ### Saving the weights and data
 When training finishes, `fashion_mnist.model` is created. Training takes a while because it runs on the CPU. Run it once, then use the prediction program.. The file contains:
@@ -143,7 +147,7 @@ python app.py
 `app.py` and `fashion_mnist.model` must be in the same folder. Open the address shown in the terminal (usually `http://127.0.0.1:7860`) and upload an image.
 
 ### Limitations
-01 -  **Limited training scope.** The network was trained only on Fashion MNIST images, so what it knows is narrow. Every training image is a small, centred, single item, photographed from the front on a plain background, and the network learns to expect exactly that. Real-world images are different: items are shot from other angles, appear in busy scenes, or are worn by people. These images are far from what the network learned, so the chance of an inaccurate prediction is much higher.
+Limitations of the system include its **Limited training scope**. Since The network was trained only on Fashion MNIST images, which were prepared in controlled conditions rather than taken naturally. Every image is artificially formatted to be small and centred, and shows a single item photographed from the front on a plain background, contrary to Real-world images where items are photographed from other angles, appear in busy scenes, or are worn by people. These images are far from what the network learned and is expecting, so the chance of an inaccurate prediction is much higher.
 
 02 - The network only knows the **10 categories** above. Anything else will be labelled as the closest of the 10.
 
